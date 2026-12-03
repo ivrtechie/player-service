@@ -1,0 +1,50 @@
+---
+Configuration: 
+  status: WARN
+  monitorInterval: 30
+  Properties:
+    Property:
+    - name: LOG_PATTERN
+      value: '[PID:${sys:PID:-}]|%d{YYYY-MM-dd HH:mm:ss:SSS}|%-5p|%F:%L|%M|%m%n'
+    - name: APP_LOG_ROOT
+      value: player-service/logs
+      
+  Appenders:
+    Console:
+      name: Console
+      PatternLayout:
+        Pattern:  ${LOG_PATTERN}
+  
+    RollingFile:
+      name: appLog
+      fileName: '${APP_LOG_ROOT}/playerservicelogs/playerservice.log'
+      filePattern: '${APP_LOG_ROOT}/playerservicelogsBackup/$${date:yyyy-MM}/playerservice-%d{yyyy-MM-dd-hh}-%i.log.gz'
+      PatternLayout:
+        pattern: ${LOG_PATTERN}
+      Policies: 
+#        CronTriggeringPolicy: 
+#          schedule: '0 0 * * * ?'
+        SizeBasedTriggeringPolicy: 
+          size: 50 MB  
+          
+          
+  Loggers:
+      Logger:
+        - name: com.sportsnews.*
+          additivity: false
+          level: info
+          AppenderRef:
+            - ref: appLog
+            - ref: Console
+            
+        - name: org.springframework
+          additivity: false
+          level: error
+          AppenderRef:
+            - ref: appLog
+            - ref: Console
+      Root:
+       - level: info
+         AppenderRef: 
+            - ref: appLog
+            - ref: Console
