@@ -28,7 +28,7 @@ class PlayerControllerTest {
 	@BeforeEach
 	void setUp() {
 		controller = new PlayerController(playerService);
-		player = new Player(1L, "Alex", null, "Morgan", "Canada", "1990-01-01", "alex@example.com");
+		player = new Player(1L, "Alex", null, "Morgan", "Canada", "1990-01-01", "alex@example.com", false);
 	}
 
 	@Test
@@ -94,6 +94,7 @@ class PlayerControllerTest {
 		assertEquals(200, body.getStatus());
 		assertEquals(AppConstants.SUCCESS.getAppConstant(), body.getMessage());
 		assertEquals(expectedPlayers, body.getData());
+		assertEquals(Boolean.FALSE, body.getData().get(0).getIsDeleted());
 		assertNotNull(body.getTimestamp());
 	}
 

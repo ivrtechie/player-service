@@ -47,7 +47,7 @@ public class WebConfig implements WebMvcConfigurer {
     class IpWhitelistFilter extends OncePerRequestFilter {
 
         // Replace with your allowed client IPs
-        private static final List<String> ALLOWED_IPS = List.of("192.168.1.7", "192.168.240.5");
+        private static final List<String> ALLOWED_IPS = List.of("127.0.0.1", "0.0.0.0");
 
         @Override
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)

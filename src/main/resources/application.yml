@@ -1,6 +1,21 @@
 spring:
   application:
     name: player-service
+  jpa:
+    defer-datasource-initialization:  false
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  datasource:
+    hikari:
+      jdbc-url: jdbc:h2:file:./data/playerdb
+      driver-class-name: org.h2.Driver
+      username: sa
+      password:
 
 server:
   address: 127.0.0.1

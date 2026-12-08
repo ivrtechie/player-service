@@ -1,7 +1,5 @@
 package com.sportsnews.dto;
 
-import java.time.LocalDateTime;
-
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -18,5 +16,6 @@ public class Player {
 	private String country;
 	private String dateOfBirth;
     private String emailAddr;
+    private Boolean isDeleted;
 	
 }
