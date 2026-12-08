@@ -1,0 +1,123 @@
+package com.sportsnews.controller;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import com.sportsnews.constants.AppConstants;
+import com.sportsnews.controller.exceptionhandler.NoContentException;
+import com.sportsnews.controller.exceptionhandler.ResourceNotFoundException;
+import com.sportsnews.dto.Player;
+import com.sportsnews.model.ArcApiResponse;
+import com.sportsnews.service.PlayerService;
+
+class PlayerControllerTest {
+
+	private final StubPlayerService playerService = new StubPlayerService();
+	private PlayerController controller;
+	private Player player;
+
+	@BeforeEach
+	void setUp() {
+		controller = new PlayerController(playerService);
+		player = new Player(1L, "Alex", null, "Morgan", "Canada", "1990-01-01", "alex@example.com");
+	}
+
+	@Test
+	void fetchAllPlayersReturnsPlayersWhenAvailable() {
+		playerService.players = List.of(player);
+
+		ResponseEntity<ArcApiResponse<List<Player>>> response = controller.fetchAllPlayers();
+
+		assertSuccessfulResponse(response, List.of(player));
+	}
+
+	@Test
+	void fetchAllPlayersThrowsNoContentWhenNoPlayersAreAvailable() {
+		NoContentException exception = assertThrows(NoContentException.class, () -> controller.fetchAllPlayers());
+
+		assertEquals(AppConstants.NO_CONTENT.getAppConstant(), exception.getMessage());
+	}
+
+	@Test
+	void fetchByNameReturnsMatchingPlayers() {
+		playerService.players = List.of(player);
+
+		ResponseEntity<ArcApiResponse<List<Player>>> response = controller.fetchByName("Alex");
+
+		assertSuccessfulResponse(response, List.of(player));
+		assertEquals("Alex", playerService.fetchedName);
+	}
+
+	@Test
+	void fetchByNameThrowsNotFoundWhenNoPlayersMatch() {
+		ResourceNotFoundException exception = assertThrows(
+				ResourceNotFoundException.class, () -> controller.fetchByName("Unknown"));
+
+		assertEquals(AppConstants.RESOURCE_NOT_FOUND.getAppConstant(), exception.getMessage());
+		assertEquals("Unknown", playerService.fetchedName);
+	}
+
+	@Test
+	void fetchByCountryReturnsMatchingPlayers() {
+		playerService.players = List.of(player);
+
+		ResponseEntity<ArcApiResponse<List<Player>>> response = controller.fetchByCountry("Canada");
+
+		assertSuccessfulResponse(response, List.of(player));
+		assertEquals("Canada", playerService.fetchedCountry);
+	}
+
+	@Test
+	void fetchByCountryThrowsNotFoundWhenNoPlayersMatch() {
+		ResourceNotFoundException exception = assertThrows(
+				ResourceNotFoundException.class, () -> controller.fetchByCountry("Unknown"));
+
+		assertEquals(AppConstants.RESOURCE_NOT_FOUND.getAppConstant(), exception.getMessage());
+		assertEquals("Unknown", playerService.fetchedCountry);
+	}
+
+	private void assertSuccessfulResponse(ResponseEntity<ArcApiResponse<List<Player>>> response,
+			List<Player> expectedPlayers) {
+		assertEquals(HttpStatus.OK, response.getStatusCode());
+		ArcApiResponse<List<Player>> body = response.getBody();
+		assertNotNull(body);
+		assertTrue(body.isSuccess());
+		assertEquals(200, body.getStatus());
+		assertEquals(AppConstants.SUCCESS.getAppConstant(), body.getMessage());
+		assertEquals(expectedPlayers, body.getData());
+		assertNotNull(body.getTimestamp());
+	}
+
+	private static class StubPlayerService implements PlayerService {
+
+		private List<Player> players = List.of();
+		private String fetchedName;
+		private String fetchedCountry;
+
+		@Override
+		public List<Player> fetchAllPlayer() {
+			return players;
+		}
+
+		@Override
+		public List<Player> fetchByName(String name) {
+			fetchedName = name;
+			return players;
+		}
+
+		@Override
+		public List<Player> fetchByCountry(String country) {
+			fetchedCountry = country;
+			return players;
+		}
+	}
+}
