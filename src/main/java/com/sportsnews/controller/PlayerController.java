@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -68,6 +69,20 @@ public class PlayerController {
 	}	
 
 	@TrackExecution
+	@ApiResponse(responseCode = "201", description = "Resource created")
+	@ApiResponse(responseCode = "404", description = "Not Found")
+	@PostMapping("/save")
+	public ResponseEntity<ArcApiResponse<List<Player>>> savePlayerInformation(@RequestBody Player player) {
+		List<Player> playerList = playerService.savePlayerInformation(player);
+		if(playerList.isEmpty()) {
+			LOGGER.info(AppConstants.RESOURCE_NOT_FOUND.getAppConstant(), player);
+			throw new ResourceNotFoundException(AppConstants.RESOURCE_NOT_FOUND.getAppConstant());
+		} else {
+			return ResponseEntity.status(HttpStatus.CREATED).body(new ArcApiResponse<>(true, 200, AppConstants.SUCCESS.getAppConstant(), playerList, LocalDateTime.now()));
+		}
+	}	
+	
+	@TrackExecution
 	@ApiResponse(responseCode = "200", description = "Resource found")
 	@ApiResponse(responseCode = "404", description = "Not Found")
 	@PostMapping("/fetchbycountry/{country}")
@@ -79,5 +94,20 @@ public class PlayerController {
 		} else {
 			return ResponseEntity.status(HttpStatus.OK).body(new ArcApiResponse<>(true, 200, AppConstants.SUCCESS.getAppConstant(), playerList, LocalDateTime.now()));
 		}
-	}		
+	}
+
+
+	@TrackExecution
+	@ApiResponse(responseCode = "200", description = "Resource found")
+	@ApiResponse(responseCode = "404", description = "Not Found")
+	@PostMapping("/fetchbyemail/{emailAddr}")
+	public ResponseEntity<ArcApiResponse<List<Player>>> fetchByEmailAddr(@PathVariable String emailAddr) {
+		List<Player> playerList = playerService.fetchByEmailAddr(emailAddr);
+		if(playerList.isEmpty()) {
+			LOGGER.info(AppConstants.RESOURCE_NOT_FOUND.getAppConstant(), emailAddr);
+			throw new ResourceNotFoundException(AppConstants.RESOURCE_NOT_FOUND.getAppConstant());
+		} else {
+			return ResponseEntity.status(HttpStatus.OK).body(new ArcApiResponse<>(true, 200, AppConstants.SUCCESS.getAppConstant(), playerList, LocalDateTime.now()));
+		}
+	}	
 }

@@ -85,9 +85,52 @@ class PlayerControllerTest {
 		assertEquals("Unknown", playerService.fetchedCountry);
 	}
 
+	@Test
+	void savePlayerInformationReturnsCreatedResponseWhenPlayerIsSaved() {
+		playerService.players = List.of(player);
+
+		ResponseEntity<ArcApiResponse<List<Player>>> response = controller.savePlayerInformation(player);
+
+		assertSuccessfulResponse(response, List.of(player), HttpStatus.CREATED);
+		assertEquals(player, playerService.savedPlayer);
+	}
+
+	@Test
+	void savePlayerInformationThrowsNotFoundWhenNoPlayerIsSaved() {
+		ResourceNotFoundException exception = assertThrows(
+				ResourceNotFoundException.class, () -> controller.savePlayerInformation(player));
+
+		assertEquals(AppConstants.RESOURCE_NOT_FOUND.getAppConstant(), exception.getMessage());
+		assertEquals(player, playerService.savedPlayer);
+	}
+
+	@Test
+	void fetchByEmailAddrReturnsMatchingPlayers() {
+		playerService.players = List.of(player);
+
+		ResponseEntity<ArcApiResponse<List<Player>>> response = controller.fetchByEmailAddr("alex@example.com");
+
+		assertSuccessfulResponse(response, List.of(player));
+		assertEquals("alex@example.com", playerService.fetchedEmailAddr);
+	}
+
+	@Test
+	void fetchByEmailAddrThrowsNotFoundWhenNoPlayersMatch() {
+		ResourceNotFoundException exception = assertThrows(
+				ResourceNotFoundException.class, () -> controller.fetchByEmailAddr("unknown@example.com"));
+
+		assertEquals(AppConstants.RESOURCE_NOT_FOUND.getAppConstant(), exception.getMessage());
+		assertEquals("unknown@example.com", playerService.fetchedEmailAddr);
+	}
+
 	private void assertSuccessfulResponse(ResponseEntity<ArcApiResponse<List<Player>>> response,
 			List<Player> expectedPlayers) {
-		assertEquals(HttpStatus.OK, response.getStatusCode());
+		assertSuccessfulResponse(response, expectedPlayers, HttpStatus.OK);
+	}
+
+	private void assertSuccessfulResponse(ResponseEntity<ArcApiResponse<List<Player>>> response,
+			List<Player> expectedPlayers, HttpStatus expectedStatus) {
+		assertEquals(expectedStatus, response.getStatusCode());
 		ArcApiResponse<List<Player>> body = response.getBody();
 		assertNotNull(body);
 		assertTrue(body.isSuccess());
@@ -103,6 +146,8 @@ class PlayerControllerTest {
 		private List<Player> players = List.of();
 		private String fetchedName;
 		private String fetchedCountry;
+		private String fetchedEmailAddr;
+		private Player savedPlayer;
 
 		@Override
 		public List<Player> fetchAllPlayer() {
@@ -118,6 +163,18 @@ class PlayerControllerTest {
 		@Override
 		public List<Player> fetchByCountry(String country) {
 			fetchedCountry = country;
+			return players;
+		}
+
+		@Override
+		public List<Player> fetchByEmailAddr(String emailAddr) {
+			fetchedEmailAddr = emailAddr;
+			return players;
+		}
+
+		@Override
+		public List<Player> savePlayerInformation(Player player) {
+			savedPlayer = player;
 			return players;
 		}
 	}

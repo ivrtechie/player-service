@@ -1,6 +1,7 @@
 package com.sportsnews.service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
@@ -9,9 +10,12 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.stereotype.Service;
 
+import com.sportsnews.constants.AppConstants;
+import com.sportsnews.controller.exceptionhandler.InvalidDataException;
 import com.sportsnews.dto.Player;
 import com.sportsnews.entity.PlayerEntity;
 import com.sportsnews.repos.PlayerRepo;
+import com.sportsnews.validation.PlayerValidator;
 
 @Service
 public class PlayerServiceImpl implements PlayerService {
@@ -19,10 +23,12 @@ public class PlayerServiceImpl implements PlayerService {
 	private static final Logger LOGGER = LogManager.getLogger(PlayerServiceImpl.class);
 
 	PlayerRepo playerRepo;
+	PlayerValidator playerValidator;
 
-	public PlayerServiceImpl(PlayerRepo playerRepo) {
+	public PlayerServiceImpl(PlayerRepo playerRepo, PlayerValidator playerValidator) {
 		super();
 		this.playerRepo = playerRepo;
+		this.playerValidator = playerValidator;
 	}
 
 
@@ -55,6 +61,13 @@ public class PlayerServiceImpl implements PlayerService {
 	}
 
 
+	@Override
+	public List<Player> fetchByEmailAddr(String emailAddr) {
+		List<Player> playerList = convertEntityToDto(playerRepo.findAll());
+		Predicate<Player> emailAddrPredicate = input -> input.getEmailAddr()!= null &&  input.getEmailAddr().equalsIgnoreCase(emailAddr);
+		return playerList.stream().filter(emailAddrPredicate).sorted(Comparator.comparing(Player::getEmailAddr)).toList();
+	}
+
 	private List<Player> convertEntityToDto(List<PlayerEntity> playeEntityList) {
 		List<Player> playerList = new ArrayList<>();
 		playeEntityList.forEach(playerEnty-> {
@@ -64,4 +77,29 @@ public class PlayerServiceImpl implements PlayerService {
 		return playerList;
 	}
 
+
+	@Override
+	public List<Player> savePlayerInformation(Player player) {
+		if(playerValidator.validate(player)) {
+			LOGGER.info("Before saving player [{}]", player);
+
+			if(!fetchByEmailAddr(player.getEmailAddr()).isEmpty())
+				throw new InvalidDataException(AppConstants.INVALID_EMAILADDR.getAppConstant());
+
+			PlayerEntity playerEnty = playerRepo.save(PlayerEntity.builder().firstName(player.getFirstName())
+					.middleName(player.getMiddleName()).lastName(player.getLastName())
+					.country(player.getCountry()).dateOfBirth(player.getDateOfBirth())
+					.emailAddr(player.getEmailAddr()).isDeleted(player.getIsDeleted())	.build());
+			return Arrays.asList(new Player(playerEnty.getId(), playerEnty.getFirstName(), playerEnty.getMiddleName(),
+					playerEnty.getLastName(), playerEnty.getCountry(), playerEnty.getDateOfBirth(), playerEnty.getEmailAddr(), playerEnty.getIsDeleted()));
+		} else {
+			throw new InvalidDataException(AppConstants.INVALID_INPUT.getAppConstant());
+		}
+	}
+
+
+	private PlayerEntity convertDtoToEntity(Player player) {
+		return new PlayerEntity(player.getId(), player.getFirstName(), player.getMiddleName(),
+				player.getLastName(), player.getCountry(), player.getDateOfBirth(), player.getEmailAddr(), player.getIsDeleted());
+	}
 }
