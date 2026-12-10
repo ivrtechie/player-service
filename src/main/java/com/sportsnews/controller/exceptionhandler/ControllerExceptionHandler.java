@@ -44,7 +44,6 @@ public class ControllerExceptionHandler {
 	@ExceptionHandler(InvalidDataException.class)
 	public ResponseEntity<ArcApiResponse<Object>> handleInvalidData(InvalidDataException ex) {
 
-		//System.out.println(ex.getLocalizedMessage());
 		ArcApiResponse<Object> response = new ArcApiResponse<>(false,
 				400,
 				ex.getLocalizedMessage(),

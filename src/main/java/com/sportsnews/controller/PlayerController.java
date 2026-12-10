@@ -109,5 +109,34 @@ public class PlayerController {
 		} else {
 			return ResponseEntity.status(HttpStatus.OK).body(new ArcApiResponse<>(true, 200, AppConstants.SUCCESS.getAppConstant(), playerList, LocalDateTime.now()));
 		}
+	}
+	
+	@TrackExecution
+	@ApiResponse(responseCode = "200", description = "Resource Update")
+	@ApiResponse(responseCode = "404", description = "Not Found")
+	@PostMapping("/update/{id}")
+	public ResponseEntity<ArcApiResponse<List<Player>>> updatePlayerInformation(@PathVariable Long id, @RequestBody Player player) {
+		List<Player> playerList = playerService.updatePlayerInformation(id, player);
+		if(playerList.isEmpty()) {
+			LOGGER.info(AppConstants.RESOURCE_NOT_FOUND.getAppConstant(), id);
+			throw new ResourceNotFoundException(AppConstants.RESOURCE_NOT_FOUND.getAppConstant());
+		} else {
+			return ResponseEntity.status(HttpStatus.OK).body(new ArcApiResponse<>(true, 200, AppConstants.SUCCESS.getAppConstant(), playerList, LocalDateTime.now()));
+		}
+	}		
+	
+	@TrackExecution
+	@ApiResponse(responseCode = "200", description = "Resource Update")
+	@ApiResponse(responseCode = "404", description = "Not Found")
+	@PostMapping("/delete/{id}")
+	public ResponseEntity<ArcApiResponse<List<Player>>> deletePlayerInformation(@PathVariable Long id, @RequestBody Player player) {
+		List<Player> playerList = playerService.deletePlayerInformation(id, player);
+		if(playerList.isEmpty()) {
+			LOGGER.info(AppConstants.RESOURCE_NOT_FOUND.getAppConstant(), id);
+			throw new ResourceNotFoundException(AppConstants.RESOURCE_NOT_FOUND.getAppConstant());
+		} else {
+			return ResponseEntity.status(HttpStatus.OK).body(new ArcApiResponse<>(true, 200, AppConstants.SUCCESS.getAppConstant(), playerList, LocalDateTime.now()));
+		}
 	}	
+	
 }

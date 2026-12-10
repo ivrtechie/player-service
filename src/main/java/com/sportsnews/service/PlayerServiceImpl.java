@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 import org.apache.logging.log4j.LogManager;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import com.sportsnews.constants.AppConstants;
 import com.sportsnews.controller.exceptionhandler.InvalidDataException;
+import com.sportsnews.controller.exceptionhandler.ResourceNotFoundException;
 import com.sportsnews.dto.Player;
 import com.sportsnews.entity.PlayerEntity;
 import com.sportsnews.repos.PlayerRepo;
@@ -101,5 +103,51 @@ public class PlayerServiceImpl implements PlayerService {
 	private PlayerEntity convertDtoToEntity(Player player) {
 		return new PlayerEntity(player.getId(), player.getFirstName(), player.getMiddleName(),
 				player.getLastName(), player.getCountry(), player.getDateOfBirth(), player.getEmailAddr(), player.getIsDeleted());
+	}
+
+
+	@Override
+	public List<Player> updatePlayerInformation(Long id, Player player) {
+		Optional<PlayerEntity> playerEntyFetch = playerRepo.findById(id);
+		if(playerEntyFetch.isPresent()) {
+			if(playerValidator.validate(player)) {
+				LOGGER.info("Before saving player [{}]", player);
+				PlayerEntity playerEnty = playerRepo.save(PlayerEntity.builder().id(id)
+						.firstName(player.getFirstName())
+						.middleName(player.getMiddleName()).lastName(player.getLastName())
+						.country(player.getCountry()).dateOfBirth(player.getDateOfBirth())
+						.emailAddr(player.getEmailAddr()).isDeleted(player.getIsDeleted())	.build());
+				return Arrays.asList(new Player(playerEnty.getId(), playerEnty.getFirstName(), playerEnty.getMiddleName(),
+						playerEnty.getLastName(), playerEnty.getCountry(), playerEnty.getDateOfBirth(), playerEnty.getEmailAddr(), playerEnty.getIsDeleted()));
+			} else {
+				throw new InvalidDataException(AppConstants.INVALID_INPUT.getAppConstant());
+			}
+		} else {
+			throw new ResourceNotFoundException(AppConstants.RESOURCE_NOT_FOUND.getAppConstant() + id);
+		}
+	}
+
+
+	@Override
+	public List<Player> deletePlayerInformation(Long id, Player player) {
+		Optional<PlayerEntity> playerEntyFetch = playerRepo.findById(id);
+		if(playerEntyFetch.isPresent()) {
+			PlayerEntity playerEntity = playerEntyFetch.get();
+			playerEntity.setIsDeleted(true); // Mark the tuple as isDeleted=true instead of deleting the record from DB.
+			PlayerEntity playerEnty = playerRepo.save(playerEntity);
+			return Arrays.asList(new Player(playerEnty.getId(), playerEnty.getFirstName(), playerEnty.getMiddleName(),
+					playerEnty.getLastName(), playerEnty.getCountry(), playerEnty.getDateOfBirth(), playerEnty.getEmailAddr(), playerEnty.getIsDeleted()));
+		} else {
+			throw new ResourceNotFoundException(AppConstants.RESOURCE_NOT_FOUND.getAppConstant() + id);
+		}
+	}
+
+
+	@Override
+	public Player fetchById(Long id) {
+		Optional<PlayerEntity> playerEnty = playerRepo.findById(id);
+		PlayerEntity playerEntity = playerEnty.orElseThrow(() -> new ResourceNotFoundException(AppConstants.RESOURCE_NOT_FOUND.getAppConstant()+ id));
+		return new Player(playerEntity.getId(), playerEntity.getFirstName(), playerEntity.getMiddleName(),
+				playerEntity.getLastName(), playerEntity.getCountry(), playerEntity.getDateOfBirth(), playerEntity.getEmailAddr(), playerEntity.getIsDeleted());
 	}
 }

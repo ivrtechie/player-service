@@ -123,6 +123,52 @@ class PlayerControllerTest {
 		assertEquals("unknown@example.com", playerService.fetchedEmailAddr);
 	}
 
+	@Test
+	void updatePlayerInformationReturnsUpdatedResponseWhenPlayerIsUpdated() {
+		playerService.players = List.of(player);
+
+		ResponseEntity<ArcApiResponse<List<Player>>> response =
+				controller.updatePlayerInformation(1L, player);
+
+		assertSuccessfulResponse(response, List.of(player));
+		assertEquals(1L, playerService.updatedId);
+		assertEquals(player, playerService.updatedPlayer);
+	}
+
+	@Test
+	void updatePlayerInformationThrowsNotFoundWhenNoPlayerIsUpdated() {
+		ResourceNotFoundException exception = assertThrows(
+				ResourceNotFoundException.class,
+				() -> controller.updatePlayerInformation(99L, player));
+
+		assertEquals(AppConstants.RESOURCE_NOT_FOUND.getAppConstant(), exception.getMessage());
+		assertEquals(99L, playerService.updatedId);
+		assertEquals(player, playerService.updatedPlayer);
+	}
+
+	@Test
+	void deletePlayerInformationReturnsDeletedResponseWhenPlayerIsDeleted() {
+		playerService.players = List.of(player);
+
+		ResponseEntity<ArcApiResponse<List<Player>>> response =
+				controller.deletePlayerInformation(1L, player);
+
+		assertSuccessfulResponse(response, List.of(player));
+		assertEquals(1L, playerService.deletedId);
+		assertEquals(player, playerService.deletedPlayer);
+	}
+
+	@Test
+	void deletePlayerInformationThrowsNotFoundWhenNoPlayerIsDeleted() {
+		ResourceNotFoundException exception = assertThrows(
+				ResourceNotFoundException.class,
+				() -> controller.deletePlayerInformation(99L, player));
+
+		assertEquals(AppConstants.RESOURCE_NOT_FOUND.getAppConstant(), exception.getMessage());
+		assertEquals(99L, playerService.deletedId);
+		assertEquals(player, playerService.deletedPlayer);
+	}
+
 	private void assertSuccessfulResponse(ResponseEntity<ArcApiResponse<List<Player>>> response,
 			List<Player> expectedPlayers) {
 		assertSuccessfulResponse(response, expectedPlayers, HttpStatus.OK);
@@ -148,6 +194,10 @@ class PlayerControllerTest {
 		private String fetchedCountry;
 		private String fetchedEmailAddr;
 		private Player savedPlayer;
+		private Long updatedId;
+		private Player updatedPlayer;
+		private Long deletedId;
+		private Player deletedPlayer;
 
 		@Override
 		public List<Player> fetchAllPlayer() {
@@ -175,6 +225,25 @@ class PlayerControllerTest {
 		@Override
 		public List<Player> savePlayerInformation(Player player) {
 			savedPlayer = player;
+			return players;
+		}
+
+		@Override
+		public Player fetchById(Long id) {
+			return null;
+		}
+
+		@Override
+		public List<Player> updatePlayerInformation(Long id, Player player) {
+			updatedId = id;
+			updatedPlayer = player;
+			return players;
+		}
+
+		@Override
+		public List<Player> deletePlayerInformation(Long id, Player player) {
+			deletedId = id;
+			deletedPlayer = player;
 			return players;
 		}
 	}
